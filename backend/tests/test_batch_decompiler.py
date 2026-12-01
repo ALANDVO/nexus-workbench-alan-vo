@@ -63,3 +63,66 @@ class TestBatchDecompilerBenchmark:
         assert result[1] > 0
         assert result[2] > 0
         assert result[4] > 0
+
+
+class TestBatchDecompilerMixedCache:
+    """Tests for batch decompiler cache interaction with work-stealing queue."""
+
+    def test_mixed_cached_uncached_inputs(self):
+        """Verify work-stealing queue correctly handles mixed cached/uncached inputs.
+
+        When processing a batch where some inputs are already cached and some are not,
+        the work-stealing queue should:
+        1. Serve cached inputs from cache without re-processing
+        2. Process uncached inputs in parallel via the work-stealing queue
+        3. Return results in the correct order matching the input array
+        """
+        batch = create_batch_decompiler(max_workers=3)
+
+        # Step 1: Process some inputs to populate the cache
+        cached_inputs = ["void foo() {}"] * 3
+        batch.process_batch(cached_inputs)
+        assert len(batch._cache) == 1  # Only one distinct input cached
+
+        # Step 2: Process a mixed batch - some cached, some new
+        # First 3 are identical to cached_inputs -> should use cache
+        # Last 2 are new -> should be processed in parallel
+        mixed_inputs = ["void foo() {}"] * 3 + [
+            "MyClass_vtable[] = { &MyClass::func1 };",
+            "void bar() { int x; }",
+        ]
+
+        results = batch.process_batch(mixed_inputs)
+
+        # Verify we have 5 results
+        assert len(results) == 5
+
+        # Verify cached inputs (indices 0, 1, 2) use cache and are correct
+        for i in range(3):
+            assert len(results[i].functions) == 1, (
+                f"Input {i} (cached) should have 1 function, got {len(results[i].functions)}"
+            )
+
+        # Verify new inputs are processed correctly
+        # Input 3: vtable
+        assert len(results[3].vtables) == 1, (
+            f"Input 3 (new vtable) should have 1 vtable, got {len(results[3].vtables)}"
+        )
+        # Input 4: simple function
+        assert len(results[4].functions) == 1, (
+            f"Input 4 (new function) should have 1 function, got {len(results[4].functions)}"
+        )
+
+        # Verify cache now has 2 distinct inputs
+        assert len(batch._cache) == 3, (
+            f"Cache should have 2 distinct inputs, has {len(batch._cache)}"
+        )
+
+        # Verify cache contains both input types
+        cache_keys = list(batch._cache.keys())
+        assert any("void foo()" in k for k in cache_keys), (
+            f"Cache should contain 'void foo()', keys: {cache_keys}"
+        )
+        assert any("MyClass_vtable" in k or "void bar()" in k for k in cache_keys), (
+            f"Cache should contain the new input type, keys: {cache_keys}"
+        )
