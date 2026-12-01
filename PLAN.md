@@ -91,12 +91,16 @@ Tests: `backend/tests/test_decompiler_engine.py::TestDecompilerEngine::test_extr
 
 ### batch-decompiler — Scalable batch decompilation (Issue #2791)
 
-Status: planned
+Status: in_progress
 
 Acceptance:
 - Parallel decompilation with work-stealing queue
 - Shared analysis cache across workers
 - Benchmark shows linear scaling to 16+ cores
+
+Implementation: `backend/app/services/batch_decompiler.py`
+
+Tests: `backend/tests/test_batch_decompiler.py`
 
 ---
 
