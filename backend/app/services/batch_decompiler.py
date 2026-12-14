@@ -80,6 +80,8 @@ class BatchDecompiler:
                 idx = task_queue.pop()
                 if idx is None:
                     idx = task_queue.steal()
+                    if idx is not None:
+                        task_queue.add_stolen(idx)
                 if idx is None:
                     break  # No more work
 
