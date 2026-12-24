@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.9.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
@@ -30,6 +34,7 @@ Partial code published for continued development. Known issues: STATUS.md.
 
 ### Fixed
 - VTable call resolution: correctly handles multiple vtables at the same offset by matching the base variable name (e.g., `base->vtable[1]` matches `BaseClass_vtable`) instead of only matching by offset. Added test case `test_resolve_vtable_calls_multiple_vtables`.
+- Scalable batch decompilation (Issue #2791): Parallel decompilation with work-stealing queue and shared analysis cache implemented in `backend/app/services/batch_decompiler.py` with full test coverage in `backend/tests/test_batch_decompiler.py`.
 ## 1.2.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
