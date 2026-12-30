@@ -180,3 +180,27 @@ class TestBatchDecompilerMixedCache:
         assert any("MyClass_vtable" in k or "void bar()" in k for k in cache_keys), (
             f"Cache should contain the new input type, keys: {cache_keys}"
         )
+
+
+    def test_cache_info(self):
+        "Verify cache_info property returns correct statistics."
+        batch = create_batch_decompiler(max_workers=3)
+
+        # Process some inputs to populate cache
+        inputs = ["void foo() {}"] * 3 + [
+            "MyClass_vtable[] = { &MyClass::func1 };",
+            "void bar() { int x; }",
+        ]
+        results = batch.process_batch(inputs)
+
+        # Verify cache_info returns correct data
+        info = batch.cache_info
+        assert isinstance(info, dict)
+        assert info["cache_size"] == 3, f"Expected cache_size=3, got {info["cache_size"]}"
+        assert info["distinct_inputs"] == 3
+
+        # Verify cache contains expected input types
+        cache_keys = list(batch._cache.keys())
+        assert any("void foo()" in k for k in cache_keys)
+        assert any("MyClass_vtable" in k or "void bar()" in k for k in cache_keys)
+
