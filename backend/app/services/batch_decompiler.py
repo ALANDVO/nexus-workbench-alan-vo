@@ -115,6 +115,16 @@ class BatchDecompiler:
 
         return results
 
+    @property
+    def cache_info(self) -> dict:
+        "Return cache statistics for monitoring."
+        with self._cache_lock:
+            cache_size = len(self._cache)
+        return {
+            "cache_size": cache_size,
+            "distinct_inputs": cache_size,
+        }
+
 
 def create_batch_decompiler(max_workers: int = 4) -> BatchDecompiler:
     """Factory function to create a BatchDecompiler instance."""
